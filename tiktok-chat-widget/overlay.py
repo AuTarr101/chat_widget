@@ -403,6 +403,21 @@ def build_pastel_tray_icon(locked: bool) -> QIcon:
     return QIcon(pm)
 
 
+def build_window_app_icon() -> QIcon:
+    """Full crisp puppy app icon for Windows taskbar & window titlebars."""
+    ico_path = BASE_DIR / "assets" / "app-icon.ico"
+    png_path = BASE_DIR / "assets" / "app-icon.png"
+    if ico_path.is_file():
+        icon = QIcon(str(ico_path))
+        if not icon.isNull():
+            return icon
+    if png_path.is_file():
+        icon = QIcon(str(png_path))
+        if not icon.isNull():
+            return icon
+    return build_pastel_tray_icon(False)
+
+
 # ---------------------------------------------------------------------------
 # Global Hotkey Event Filter (Win32 WM_HOTKEY)
 # ---------------------------------------------------------------------------
@@ -910,7 +925,7 @@ class SettingsWindow(QWidget):
         self._notified_tray_once = False
 
         self.setWindowTitle("TikTok Live Chat Studio")
-        self.setWindowIcon(build_pastel_tray_icon(False))
+        self.setWindowIcon(build_window_app_icon())
         self.setStyleSheet("background-color: #F8F3EF;")
 
         screen = QApplication.primaryScreen()
@@ -1004,7 +1019,7 @@ class CaptureWindow(QWidget):
         self._custom_color = _normalize_chroma_hex(custom_color, "#00FF00")
         self._zoom_factor = 1.0
         self.setWindowTitle("TikTok Chat — Stream Capture")
-        self.setWindowIcon(build_pastel_tray_icon(False))
+        self.setWindowIcon(build_window_app_icon())
         self.setMinimumSize(320, 260)
 
         layout = QVBoxLayout(self)
@@ -1125,7 +1140,16 @@ def main() -> int:
     cfg = load_local_config()
     lang = str(cfg.get("language", "ja"))
 
+    if IS_WINDOWS:
+        try:
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+                "AuTarr101.TikTokLiveChatOverlay.1"
+            )
+        except Exception:
+            pass
+
     app = QApplication(sys.argv)
+    app.setWindowIcon(build_window_app_icon())
 
     if args.capture_window:
         app.setQuitOnLastWindowClosed(True)
