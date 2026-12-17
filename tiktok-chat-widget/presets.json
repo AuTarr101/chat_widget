@@ -1,0 +1,195 @@
+{
+  "activePresetId": "default",
+  "presets": [
+    {
+      "id": "default",
+      "name": "Default",
+      "config": {
+        "tiktokUsername": "",
+        "language": "en",
+        "useCustomArt": true,
+        "autoTrimTransparent": true,
+        "maxVisibleMessages": 5,
+        "direction": "top-down",
+        "likesMilestone": 1000,
+        "joinAlertFilter": "all",
+        "joinBatchWindowMs": 2000,
+        "messageLifetimeMs": 18000,
+        "microEventLifetimeMs": 3000,
+        "speedControl": {
+          "mode": "adaptive",
+          "targetDwellTimeMs": 8000,
+          "fixedIntervalMs": 1000,
+          "maxQueueBacklog": 15,
+          "vipBypassQueue": true
+        },
+        "fonts": {
+          "english": "Baloo 2",
+          "thai": "Mali",
+          "preset": "cozy_handwriting",
+          "lineHeight": 1.55,
+          "useLocalFontsOnly": false,
+          "customEnglishFile": "custom-en.ttf",
+          "customThaiFile": "custom-th.ttf"
+        },
+        "moderation": {
+          "maxMessageLength": 160,
+          "duplicateWindowMs": 10000,
+          "blockLinks": true,
+          "blockedPatterns": [],
+          "exemptModsFromFilter": true
+        },
+        "reliability": {
+          "replayMaxMessages": 10,
+          "replayOnReconnect": true
+        },
+        "sliceInsets": {
+          "top": 92,
+          "right": 92,
+          "bottom": 92,
+          "left": 92
+        },
+        "padding": {
+          "top": 24,
+          "right": 94,
+          "bottom": 20,
+          "left": 82
+        },
+        "artHeightPx": 124,
+        "fontSize": 18,
+        "usernameFontSize": 15,
+        "usernameAlign": "left",
+        "fontWeight": 700,
+        "textOutlinePx": 0.0,
+        "textOutlineColor": "#FFFFFF",
+        "bubbleOpacity": 0.94,
+        "showNameplate": true,
+        "charmMode": "highlight",
+        "charmPosition": "top-right",
+        "frameLayouts": {
+          "default": {
+            "mode": "fixed",
+            "nameplateOffsetX": 58,
+            "nameplateOffsetY": -6,
+            "maxLines": 4
+          },
+          "follower": {
+            "mode": "fixed",
+            "nameplateOffsetX": 58,
+            "nameplateOffsetY": -6,
+            "maxLines": 4
+          },
+          "vip": {
+            "mode": "fixed",
+            "nameplateOffsetX": 58,
+            "nameplateOffsetY": -6,
+            "maxLines": 4
+          },
+          "mod": {
+            "mode": "fixed",
+            "nameplateOffsetX": 58,
+            "nameplateOffsetY": -6,
+            "maxLines": 4
+          },
+          "gift": {
+            "mode": "fixed",
+            "nameplateOffsetX": 58,
+            "nameplateOffsetY": -6,
+            "maxLines": 4
+          }
+        },
+        "stickers": {
+          "vip": "assets/charm-vip.png",
+          "hearts": "assets/charm-hearts.png"
+        },
+        "assets": {
+          "bubbleDefault": "./assets/bubble-default.png",
+          "bubbleFollower": "./assets/bubble-follower.png",
+          "bubbleVip": "./assets/bubble-vip.png",
+          "bubbleMod": "./assets/bubble-mod.png",
+          "bubbleGift": "./assets/bubble-gift.png",
+          "nameplate": "./assets/nameplate.png",
+          "charmVip": "./assets/charm-vip.png",
+          "charmHearts": "./assets/charm-hearts.png",
+          "badgeMod": "./assets/badge-mod.png",
+          "badgeSub": "./assets/badge-sub.png",
+          "badgeGifter": "./assets/badge-gifter.png"
+        },
+        "enabledAssets": {
+          "bubbleDefault": true,
+          "bubbleFollower": true,
+          "bubbleVip": true,
+          "bubbleMod": true,
+          "bubbleGift": true,
+          "nameplate": false,
+          "charmVip": true,
+          "charmHearts": true,
+          "badgeMod": true,
+          "badgeSub": true,
+          "badgeGifter": true
+        },
+        "colors": {
+          "text": "#3A3142",
+          "username": "#fee176",
+          "followerUsername": "#71bffe",
+          "vipUsername": "#ff99c9",
+          "modUsername": "#1F7A5C",
+          "gifterUsername": "#A86214",
+          "usePerUserColors": false,
+          "applyPaletteToVip": false,
+          "usernamePalette": [
+            "#FFB3BA",
+            "#FFDFBA",
+            "#FFFFBA",
+            "#BAFFC9",
+            "#BAE1FF",
+            "#E2C2FF",
+            "#FFD1DC",
+            "#B8F2E6"
+          ]
+        },
+        "animations": {
+          "enabled": true,
+          "preset": "custom",
+          "entry": {
+            "preset": "pop",
+            "durationMs": 320,
+            "easing": "bouncy"
+          },
+          "move": {
+            "enabled": true,
+            "durationMs": 280,
+            "easing": "gentle"
+          },
+          "exit": {
+            "preset": "slide-down",
+            "durationMs": 220,
+            "easing": "gentle"
+          },
+          "giftEntryPreset": "inherit",
+          "applyToMicroTicker": true
+        },
+        "eventToggles": {
+          "showChat": true,
+          "showChatVip": true,
+          "showGifts": true,
+          "showFollows": true,
+          "showShares": true,
+          "showJoins": true
+        },
+        "overlay": {
+          "width": 474,
+          "height": 810,
+          "locked": true,
+          "excludeFromCapture": true,
+          "x": 2088,
+          "y": 83
+        },
+        "captureWindow": {
+          "chroma": "magenta",
+          "customColor": "#00FF00"
+        }
+      }
+    }
+  ]
+}

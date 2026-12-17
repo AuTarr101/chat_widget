@@ -1,0 +1,16 @@
+# Binaries & local executables
+*.exe
+*.lnk
+tiktok-chat-widget/bin/
+
+# Python environments & caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Logs, temp files & runtime backups
+*.log
+*.tmp
+tiktok-chat-widget/config.backup.json
+tiktok-chat-widget/app.log

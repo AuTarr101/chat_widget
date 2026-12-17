@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="ja" data-mode="debug">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Live Chat Overlay</title>
+  <link rel="icon" type="image/png" href="./assets/app-icon.png" />
+  <!-- Pre-paint mode check prevents any debug flash in desktop overlay (?mode=live) -->
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var mode = (params.get('mode') || 'debug').toLowerCase();
+        document.documentElement.dataset.mode = mode === 'live' ? 'live' : 'debug';
+        var chroma = (params.get('chroma') || '').toLowerCase();
+        var chromaMap = {
+          green: '#00ff00',
+          magenta: '#ff00ff',
+          blue: '#0000ff',
+          violet: '#7f00ff',
+          crimson: '#ff0022',
+        };
+        if (chromaMap[chroma]) {
+          document.documentElement.dataset.chroma = chroma;
+          document.documentElement.style.setProperty('--chroma-bg', chromaMap[chroma]);
+        } else if (chroma === 'custom') {
+          var rawHex = (params.get('chromaColor') || '').replace(/^#/, '');
+          var safeHex = /^[0-9a-fA-F]{6}$/.test(rawHex) ? '#' + rawHex.toLowerCase() : '#00ff00';
+          document.documentElement.dataset.chroma = 'custom';
+          document.documentElement.style.setProperty('--chroma-bg', safeHex);
+        }
+      } catch (e) {
+        document.documentElement.dataset.mode = 'debug';
+      }
+    })();
+  </script>
+  <link
+    id="google-fonts-link"
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Fredoka:wght@400;500;600&family=Itim&family=Kodchasan:wght@400;600;700&family=Krub:wght@400;500;600&family=Mali:wght@400;600;700&family=Mitr:wght@400;500;600&family=Nunito:wght@500;700;800&family=Quicksand:wght@500;600;700&family=Varela+Round&display=swap"
+  />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="toast-container" class="toast-container debug-only" aria-live="assertive" aria-atomic="true"></div>
+  <div id="pastel-tooltip" class="pastel-tooltip debug-only" role="tooltip"></div>
+
+  <!-- FULL RESET WARNING MODAL -->
+  <div id="reset-modal-backdrop" class="modal-backdrop debug-only" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+      <div class="modal-badge">!</div>
+      <h2 id="reset-modal-title" class="modal-title" data-i18n="resetModalTitle">すべての設定をリセットしますか？</h2>
+      <p class="modal-body" data-i18n="resetModalBody">
+        サイズ・余白・色・カスタム画像・配信設定がすべて初期値に戻ります。この操作は元に戻せません。
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-reset-all" class="btn-soft" data-i18n="btnCancel">キャンセル</button>
+        <button type="button" id="btn-confirm-reset-all" class="btn-trigger btn-coral" data-i18n="btnConfirmResetAll">すべてリセット</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESTORE BACKUP CONFIRMATION MODAL -->
+  <div id="restore-modal-backdrop" class="modal-backdrop debug-only" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="restore-modal-title">
+      <div class="modal-badge modal-badge-soft">↺</div>
+      <h2 id="restore-modal-title" class="modal-title" data-i18n="restoreModalTitle">バックアップから復元しますか？</h2>
+      <p class="modal-body" data-i18n="restoreModalBody">
+        直前に自動保存された config.backup.json の設定に戻します。
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-restore" class="btn-soft" data-i18n="btnCancel">キャンセル</button>
+        <button type="button" id="btn-confirm-restore" class="btn-trigger btn-mint" data-i18n="btnConfirmRestore">復元する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANIC CLEAR CONFIRMATION MODAL -->
+  <div id="panic-clear-modal-backdrop" class="modal-backdrop debug-only" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="panic-clear-modal-title">
+      <div class="modal-badge">!</div>
+      <h2 id="panic-clear-modal-title" class="modal-title" data-i18n="panicModalTitle">画面のコメントをすべて消しますか？</h2>
+      <p class="modal-body" data-i18n="panicModalBody">
+        表示中のチャット・通知・リプレイ履歴をすべて消去します。この操作は取り消せません。
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-panic-clear" class="btn-soft" data-i18n="btnCancel">キャンセル</button>
+        <button type="button" id="btn-confirm-panic-clear" class="btn-trigger btn-coral" data-i18n="btnConfirmPanicClear">画面をクリア</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM ART WARDROBE MODAL -->
+  <div id="art-wardrobe-modal-backdrop" class="modal-backdrop debug-only" hidden>
+    <div class="modal-card wardrobe-modal" role="dialog" aria-modal="true" aria-labelledby="wardrobe-modal-title">
+      <div class="wardrobe-header">
+        <div class="wardrobe-title-wrap">
+          <h2 id="wardrobe-modal-title" class="modal-title" data-i18n="wardrobeTitle">カスタムアート選択</h2>
+          <span id="wardrobe-active-count" class="wardrobe-count-pill">0 / 9</span>
+        </div>
+        <div class="wardrobe-header-actions">
+          <button type="button" id="btn-wardrobe-reload" class="btn-soft btn-compact" data-i18n="btnReloadArt">アート再読込</button>
+          <button type="button" id="btn-close-art-wardrobe" class="btn-trigger btn-lavender btn-compact" data-i18n="btnDone">完了</button>
+        </div>
+      </div>
+
+      <div class="wardrobe-body">
+        <nav id="wardrobe-sidebar" class="wardrobe-sidebar" aria-label="Art Categories"></nav>
+        <div class="wardrobe-main">
+          <div class="wardrobe-slot-bar">
+            <div>
+              <div class="wardrobe-slot-title" id="wardrobe-slot-title">Non-Follower Bubble</div>
+              <div class="wardrobe-slot-meta">
+                <span class="wardrobe-slot-path" id="wardrobe-slot-path">assets/bubble-default/*.png</span>
+                <span class="wardrobe-slot-size" id="wardrobe-slot-size">800 × 240 px (2x PNG)</span>
+              </div>
+            </div>
+            <button type="button" id="btn-wardrobe-import" class="btn-trigger btn-mint btn-compact" data-i18n="btnImportArt">+ 画像を追加</button>
+          </div>
+          <input
+            type="file"
+            id="wardrobe-file-input"
+            accept=".png,.webp,.svg,image/png,image/webp,image/svg+xml"
+            hidden
+          />
+          <div id="wardrobe-grid" class="wardrobe-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-shell">
+    <!-- LEFT STUDIO PANEL: PREVIEW, TEST & LIVE STREAM CONTROLS (?mode=debug only) -->
+    <aside id="left-hud" class="hud-panel debug-only" aria-label="Preview and Live Controls">
+      <div class="hud-header">
+        <h1 class="hud-title" data-i18n="leftHudTitle">テスト・配信</h1>
+        <div class="hud-header-links">
+          <button type="button" id="btn-panic-clear" class="nav-pill nav-pill-danger" data-i18n="btnPanicClear" data-tip-key="tipPanicClear">画面クリア</button>
+        </div>
+      </div>
+
+      <div class="hud-scroll">
+        <!-- COMPACT TEST MESSAGES -->
+        <details class="hud-section hud-accordion" data-accordion-id="test" open>
+          <summary class="accordion-summary">
+            <span class="section-label" data-i18n="secTest">テスト送信</span>
+          </summary>
+          <div class="accordion-body">
+            <div class="sim-picker-row">
+              <select id="sim-type-select" class="pastel-select" aria-label="Message Type">
+                <option value="default" data-i18n="btnDefault">非フォロワー</option>
+                <option value="follower" data-i18n="btnFollower">フォロワー</option>
+                <option value="vip" data-i18n="btnVip">VIP / サブスク</option>
+                <option value="mod" data-i18n="btnMod">モデレーター</option>
+                <option value="gift" data-i18n="btnGift">アイコン付ギフト</option>
+                <option value="long" data-i18n="btnLong">長いコメント</option>
+                <option value="sticker-vip" data-i18n="btnStickerVip">VIPステッカー付</option>
+                <option value="sticker-hearts" data-i18n="btnStickerHearts">ハート達成ステッカー</option>
+                <option value="micro" data-i18n="btnMicro">フォロー / 入室</option>
+              </select>
+              <button type="button" id="sim-send-btn" class="btn-trigger btn-lavender btn-send-inline" data-i18n="btnSend">送信</button>
+            </div>
+            <div class="utility-row">
+              <button type="button" id="btn-mock-toggle" class="btn-soft btn-mock-stop" data-i18n="btnStopMock">プレビュー停止</button>
+              <button type="button" id="sim-clear" class="btn-soft" data-i18n="btnClear">クリア</button>
+            </div>
+          </div>
+        </details>
+
+        <!-- TIKTOK CONNECTION -->
+        <details class="hud-section hud-accordion" data-accordion-id="live" open>
+          <summary class="accordion-summary">
+            <span class="section-label" data-i18n="secLive">TikTok連携</span>
+          </summary>
+          <div class="accordion-body">
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="cal-username" data-i18n="lblUsername">TikTok ID</label>
+              </div>
+              <input type="text" id="cal-username" class="text-input" placeholder="@yourhandle" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="cal-likes-milestone" data-i18n="lblLikesMilestone" data-tip-key="tipLikesMilestone">ハートの目標数</label>
+              </div>
+              <input type="number" id="cal-likes-milestone" class="text-input" min="1" max="100000" step="10" value="100" />
+            </div>
+            <div class="utility-row">
+              <button type="button" id="btn-live-connect" class="btn-trigger btn-mint" data-i18n="btnConnect">接続開始</button>
+              <button type="button" id="btn-live-stop" class="btn-trigger btn-coral" data-i18n="btnStop">停止</button>
+            </div>
+            <div class="section-reset-row">
+              <button type="button" id="btn-reset-live" class="btn-section-reset" data-i18n="btnResetLive">連携をリセット</button>
+            </div>
+          </div>
+        </details>
+
+        <!-- TRANSPARENT LINK (TIKTOK LIVE STUDIO LINK SOURCE — ZERO CHROMA KEY) -->
+        <details class="hud-section hud-accordion" data-accordion-id="tunnel" open>
+          <summary class="accordion-summary">
+            <span class="section-label" data-i18n="secTransparentLink" data-tip-key="tipTransparentLink">透過リンク (Live Studio用)</span>
+            <span id="tunnel-status-pill" class="overlay-badge is-off" data-i18n="ovStatusOff">停止中</span>
+          </summary>
+          <div class="accordion-body">
+            <div class="utility-row">
+              <button type="button" id="btn-tunnel-toggle" class="btn-trigger btn-mint btn-full-width" data-i18n="btnTunnelStart">透過リンクを作成</button>
+            </div>
+
+            <div class="tunnel-url-row" id="tunnel-url-row" hidden>
+              <input
+                type="text"
+                id="tunnel-url-input"
+                class="text-input tunnel-url-input"
+                readonly
+                value=""
+                aria-label="TikTok Live Studio Link URL"
+              />
+              <button type="button" id="btn-tunnel-copy" class="btn-trigger btn-soft" data-i18n="btnCopyLink">コピー</button>
+            </div>
+
+            <div class="capture-hint-box" data-i18n="tunnelHintBody">
+              TikTok Live Studio の「ソースを追加 → リンク」に貼り付けるだけで自動フィットします。クロマキー不要の完全透過チャットが表示されます。
+            </div>
+          </div>
+        </details>
+
+        <!-- DESKTOP OVERLAY CONTROLS -->
+        <details class="hud-section hud-accordion" data-accordion-id="overlay" open>
+          <summary class="accordion-summary">
+            <span class="section-label" data-i18n="secOverlay">デスクトップ表示</span>
+            <span id="overlay-status-pill" class="overlay-badge is-off" data-i18n="ovStatusOff">停止中</span>
+          </summary>
+          <div class="accordion-body">
+            <div class="utility-row">
+              <button type="button" id="btn-overlay-toggle" class="btn-trigger btn-mint" data-i18n="btnOverlayOpen">オーバーレイを開く</button>
+              <button type="button" id="btn-overlay-reset" class="btn-soft" data-i18n="btnOverlayReset">位置リセット</button>
+            </div>
+
+            <div class="toggle-stack overlay-toggles">
+              <label class="toggle-row">
+                <span data-i18n="lblOverlayLock" data-tip-key="tipOverlayLock">クリック透過でロック</span>
+                <input type="checkbox" id="cal-overlay-locked" checked />
+              </label>
+              <label class="toggle-row">
+                <span data-i18n="lblOverlayExclude" data-tip-key="tipOverlayExclude">配信画面に映さない</span>
+                <input type="checkbox" id="cal-overlay-exclude" checked />
+              </label>
+            </div>
+
+            <div class="hotkey-row">
+              <span class="hotkey-chip" data-i18n="hkLock">Ctrl+Shift+L ロック</span>
+              <span class="hotkey-chip" data-i18n="hkHide">Ctrl+Shift+H 表示切替</span>
+            </div>
+          </div>
+        </details>
+
+        <!-- STREAM CAPTURE WINDOW (FALLBACK: GAME CAPTURE + CHROMA KEY) -->
+        <details class="hud-section hud-accordion" data-accordion-id="capture">
+          <summary class="accordion-summary">
+            <span class="section-label" data-i18n="secCaptureWindow" data-tip-key="tipCaptureWindow">配信キャプチャ用ウィンドウ</span>
+            <span id="capture-status-pill" class="overlay-badge is-off" data-i18n="ovStatusOff">停止中</span>
+          </summary>
+          <div class="accordion-body">
+            <div class="utility-row">
+              <button type="button" id="btn-capture-toggle" class="btn-trigger btn-mint btn-full-width" data-i18n="btnCaptureOpen">キャプチャ用ウィンドウを開く</button>
+            </div>
+
+            <div class="control-group">
+              <label class="select-field">
+                <span data-i18n="lblCaptureChroma" data-tip-key="tipCaptureChroma">クロマキー背景色</span>
+                <select id="cal-capture-chroma" class="pastel-select">
+                  <option value="green" data-i18n="optChromaGreen">ネオングリーン (#00FF00) ★</option>
+                  <option value="magenta" data-i18n="optChromaMagenta">ホットマゼンタ (#FF00FF)</option>
+                  <option value="blue" data-i18n="optChromaBlue">クロマブルー (#0000FF)</option>
+                  <option value="violet" data-i18n="optChromaViolet">エレクトリックバイオレット (#7F00FF)</option>
+                  <option value="crimson" data-i18n="optChromaCrimson">クリムゾンレッド (#FF0022)</option>
+                  <option value="custom" data-i18n="optChromaCustom">カスタムカラー…</option>
+                </select>
+              </label>
+
+              <div class="chroma-swatch-row" id="capture-chroma-swatches" role="group" aria-label="Chroma key presets">
+                <button type="button" class="chroma-swatch-btn" data-chroma="green" title="Neon Green (#00FF00)" style="--swatch-color: #00FF00;"></button>
+                <button type="button" class="chroma-swatch-btn" data-chroma="magenta" title="Hot Magenta (#FF00FF)" style="--swatch-color: #FF00FF;"></button>
+                <button type="button" class="chroma-swatch-btn" data-chroma="blue" title="Chroma Blue (#0000FF)" style="--swatch-color: #0000FF;"></button>
+                <button type="button" class="chroma-swatch-btn" data-chroma="violet" title="Electric Violet (#7F00FF)" style="--swatch-color: #7F00FF;"></button>
+                <button type="button" class="chroma-swatch-btn" data-chroma="crimson" title="Crimson Red (#FF0022)" style="--swatch-color: #FF0022;"></button>
+                <label class="chroma-custom-chip" id="capture-chroma-custom-chip" title="Custom Color">
+                  <input type="color" id="cal-capture-chroma-custom" value="#00FF00" aria-label="Custom Chroma Key Color" />
+                  <span class="chroma-custom-plus" aria-hidden="true">+</span>
+                </label>
+                <span id="val-capture-chroma-hex" class="chroma-hex-pill">#FF00FF</span>
+              </div>
+            </div>
+
+            <div class="capture-hint-box" data-i18n="captureHintBody">
+              TikTok Live Studio でゲームキャプチャの上に「ウィンドウキャプチャ」を追加し、「TikTok Chat — Stream Capture」を選んでクロマキーをオンにします（最小化せずゲームの裏に置いてください）。
+            </div>
+          </div>
+        </details>
+
+        <!-- CHAT FLOW & ALERTS -->
+        <details class="hud-section hud-accordion" data-accordion-id="events" open>
+          <summary class="accordion-summary">
+            <span class="section-label" data-i18n="secStreamFlow" data-tip-key="tipStreamFlow">チャットの流れ・通知</span>
+          </summary>
+          <div class="accordion-body">
+            <div class="control-group">
+              <label class="select-field">
+                <span data-i18n="lblJoinFilter" data-tip-key="tipJoinFilter">入室を表示する人</span>
+                <select id="cal-join-filter" class="pastel-select">
+                  <option value="all" data-i18n="optJoinAll">みんな</option>
+                  <option value="followers_only" data-i18n="optJoinFollowers">フォロワー・VIPのみ</option>
+                  <option value="off" data-i18n="optOff">表示しない</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="select-grid flow-num-grid">
+              <label class="select-field">
+                <span data-i18n="lblJoinBatchMs" data-tip-key="tipJoinBatchMs">入室をまとめる時間</span>
+                <input type="number" id="cal-join-batch-ms" class="text-input" min="250" max="15000" step="250" value="2000" />
+              </label>
+              <label class="select-field">
+                <span data-i18n="lblMicroLifeMs" data-tip-key="tipMicroLifeMs">通知の表示時間</span>
+                <input type="number" id="cal-micro-lifetime-ms" class="text-input" min="1000" max="15000" step="250" value="3000" />
+              </label>
+            </div>
+
+            <button type="button" id="btn-sim-join-rush" class="btn-trigger btn-sky btn-full-width" data-i18n="btnSimJoinRush">
+              10人入室テスト
+            </button>
+
+            <!-- CHAT SPEED SUBSECTION -->
+            <div class="sub-card" id="speed-control-card">
+              <div class="sub-card-header">
+                <span class="sub-card-title" data-i18n="secSpeedPacing" data-tip-key="tipSpeedPacing">チャットの速さ</span>
+              </div>
+
+              <div class="control-group">
+                <label class="select-field">
+                  <span data-i18n="lblSpeedMode" data-tip-key="tipSpeedMode">スピード設定</span>
+                  <select id="cal-speed-mode" class="pastel-select">
+                    <option value="adaptive" data-i18n="optSpeedAdaptive">自動（スムーズ）</option>
+                    <option value="realtime" data-i18n="optSpeedRealtime">そのまま即時</option>
+                    <option value="fixed" data-i18n="optSpeedFixed">一定のペース</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="control-group" id="cal-speed-dwell-group">
+                <div class="control-label-row">
+                  <label for="cal-speed-dwell" data-i18n="lblTargetDwell" data-tip-key="tipTargetDwell">画面に残る時間</label>
+                  <output id="val-speed-dwell" for="cal-speed-dwell">8,000 ms</output>
+                </div>
+                <input type="range" id="cal-speed-dwell" min="3000" max="20000" step="500" value="8000" />
+                <div class="pacing-formula" id="val-speed-dwell-formula">8,000 ms / 秒間 0.6件</div>
+              </div>
+
+              <div class="control-group" id="cal-speed-fixed-group" hidden>
+                <div class="control-label-row">
+                  <label for="cal-speed-fixed" data-i18n="lblFixedInterval" data-tip-key="tipFixedInterval">チャットの間隔</label>
+                  <output id="val-speed-fixed" for="cal-speed-fixed">1,000 ms</output>
+                </div>
+                <input type="range" id="cal-speed-fixed" min="200" max="3000" step="50" value="1000" />
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label for="cal-speed-backlog" data-i18n="lblMaxBacklog" data-tip-key="tipMaxBacklog">待機できる最大数</label>
+                </div>
+                <input type="number" id="cal-speed-backlog" class="text-input" min="5" max="50" step="1" value="15" />
+              </div>
+
+              <div class="toggle-stack speed-toggles">
+                <label class="toggle-row">
+                  <span data-i18n="lblVipBypass" data-tip-key="tipVipBypass">VIP・ギフトを優先する</span>
+                  <input type="checkbox" id="cal-speed-vip-bypass" checked />
+                </label>
+              </div>
+
+              <div class="pacing-telemetry" id="pacing-telemetry-pill">
+                <span class="telemetry-state is-idle" id="telemetry-state">待機中</span>
+                <span class="telemetry-meta">
+                  <span id="telemetry-queued">待機: 0</span>
+                  <span class="telemetry-sep">·</span>
+                  <span id="telemetry-dropped">省略: 0</span>
+                </span>
+              </div>
+
+              <button type="button" id="btn-sim-chat-burst" class="btn-trigger btn-lavender btn-full-width btn-burst-test" data-i18n="btnSimChatBurst">
+                20件ラッシュテスト
+              </button>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span data-i18n="lblEventToggles">表示する通知</span>
+              </div>
+              <div class="event-pill-grid">
+                <label class="event-pill">
+                  <input type="checkbox" id="cal-show-gifts" checked />
+                  <span data-i18n="togGifts">ギフト</span>
+                </label>
+                <label class="event-pill">
+                  <input type="checkbox" id="cal-show-follows" checked />
+                  <span data-i18n="togFollows">フォロー</span>
+                </label>
+                <label class="event-pill">
+                  <input type="checkbox" id="cal-show-shares" checked />
+                  <span data-i18n="togShares">シェア</span>
+                </label>
+                <label class="event-pill">
+                  <input type="checkbox" id="cal-show-joins" checked />
+                  <span data-i18n="togJoins">入室</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="section-reset-row">
+              <button type="button" id="btn-reset-flow" class="btn-section-reset" data-i18n="btnResetFlow">速度・通知をリセット</button>
+            </div>
+          </div>
+        </details>
+
+        <!-- MODERATION & ANTI-SPAM -->
+        <details class="hud-section hud-accordion" data-accordion-id="moderation" open>
+          <summary class="accordion-summary">
+            <span class="section-label" data-i18n="secModeration" data-tip-key="tipModeration">スパム対策・NGワード</span>
+          </summary>
+          <div class="accordion-body">
+            <div class="select-grid flow-num-grid">
+              <label class="select-field">
+                <span data-i18n="lblMaxMsgLen" data-tip-key="tipMaxMsgLen">最大文字数</span>
+                <input type="number" id="cal-mod-max-len" class="text-input" min="10" max="500" step="10" value="160" />
+              </label>
+              <label class="select-field">
+                <span data-i18n="lblDupWindow" data-tip-key="tipDupWindow">連投まとめ (ms)</span>
+                <input type="number" id="cal-mod-dup-ms" class="text-input" min="0" max="120000" step="1000" value="10000" />
+              </label>
+            </div>
+
+            <div class="toggle-stack mod-toggles">
+              <label class="toggle-row">
+                <span data-i18n="lblBlockLinks" data-tip-key="tipBlockLinks">URL・リンクを隠す</span>
+                <input type="checkbox" id="cal-mod-block-links" checked />
+              </label>
+              <label class="toggle-row">
+                <span data-i18n="lblExemptMods" data-tip-key="tipExemptMods">モデレーターは除外</span>
+                <input type="checkbox" id="cal-mod-exempt-mods" checked />
+              </label>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="cal-mod-blocked-words" data-i18n="lblBlockedWords" data-tip-key="tipBlockedWords">NGワード（改行またはカンマ区切り）</label>
+              </div>
+              <textarea id="cal-mod-blocked-words" class="text-area-input" rows="3" placeholder="spam, badword"></textarea>
+            </div>
+
+            <div class="section-reset-row">
+              <button type="button" id="btn-reset-moderation" class="btn-section-reset" data-i18n="btnResetModeration">スパム対策をリセット</button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </aside>
+
+    <!-- TRANSPARENT OVERLAY PREVIEW STAGE (CENTER) -->
+    <main id="stage-column">
+      <header class="stage-topbar debug-only">
+        <div class="stage-meta">
+          <span class="stage-size-pill" id="stage-size-pill">450 × 616</span>
+          <span id="ws-status-pill" class="status-pill status-connecting">
+            <span class="pill-dot"></span>
+            <span id="ws-status-text">接続中…</span>
+          </span>
+          <span class="count-pill" id="dom-count-pill">
+            <strong id="dom-count-value">0 / 7</strong>
+          </span>
+        </div>
+        <button type="button" id="btn-toggle-hud" class="pill-btn" aria-expanded="true" aria-controls="debug-hud">
+          設定を隠す
+        </button>
+      </header>
+
+      <div class="stage-bezel">
+        <section id="widget-stage" data-backdrop="checkerboard" aria-label="Chat Overlay Stage">
+          <div class="stage-backdrop debug-only" aria-hidden="true"></div>
+          <div id="micro-ticker" class="micro-ticker" aria-live="polite" aria-atomic="true"></div>
+          <div id="chat-feed" role="log" aria-live="polite" aria-relevant="additions"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- RIGHT STUDIO PANEL: DESIGN & STYLE CONTROLS (?mode=debug only) -->
+    <aside id="debug-hud" class="hud-panel debug-only" aria-label="Design and Style Controls">
+      <div class="hud-header">
+        <h1 class="hud-title" data-i18n="rightHudTitle">デザイン設定</h1>
+        <div class="hud-header-links">
+          <button type="button" id="btn-lang-toggle" class="nav-pill" title="Switch language / 言語切替">EN</button>
+        </div>
+      </div>
+
+      <div class="hud-scroll">
+        <!-- STRUCTURED CUSTOM ART MANAGER -->
+        <details class="hud-section hud-accordion" data-accordion-id="art" open>
+            <summary class="accordion-summary">
+              <span class="section-label" data-i18n="lblCustomArt">カスタム画像</span>
+            </summary>
+            <div class="accordion-body">
+              <div class="toggle-stack">
+                <label class="toggle-row">
+                  <span data-i18n="lblCustomArt">カスタム画像</span>
+                  <input type="checkbox" id="cal-use-custom-art" />
+                </label>
+              </div>
+
+              <div id="asset-status-panel" class="art-launcher-box" hidden>
+                <div class="art-launcher-meta">
+                  <span class="art-launcher-summary" id="art-wardrobe-summary">0 / 9</span>
+                  <button type="button" id="btn-reload-art" class="btn-text-link" data-i18n="btnReloadArt">画像を再読込</button>
+                </div>
+                <button type="button" id="btn-open-art-wardrobe" class="btn-trigger btn-lavender btn-full-width" data-i18n="btnOpenArtWardrobe">
+                  カスタムアートを開く
+                </button>
+              </div>
+
+              <div class="section-reset-row">
+                <button type="button" id="btn-reset-art" class="btn-section-reset" data-i18n="btnResetArt">画像をリセット</button>
+              </div>
+            </div>
+          </details>
+
+          <!-- STICKERS & NAME TAG -->
+          <details class="hud-section hud-accordion" data-accordion-id="stickers" open>
+            <summary class="accordion-summary">
+              <span class="section-label" data-i18n="secStickers">ステッカー・名前タグ</span>
+            </summary>
+            <div class="accordion-body">
+              <div class="toggle-stack">
+                <label class="toggle-row">
+                  <span data-i18n="lblNameTag">名前タグ</span>
+                  <input type="checkbox" id="cal-show-nameplate" checked />
+                </label>
+                <label class="toggle-row">
+                  <span data-i18n="lblGuides" data-tip-key="tipGuides">枠ガイド</span>
+                  <input type="checkbox" id="cal-show-guides" checked />
+                </label>
+              </div>
+
+              <div class="select-grid">
+                <label class="select-field">
+                  <span data-i18n="lblSticker" data-tip-key="tipSticker">ステッカー</span>
+                  <select id="cal-charm-mode" class="pastel-select">
+                    <option value="highlight" data-i18n="optVipOnly">フォロワーのみ</option>
+                    <option value="all" data-i18n="optAll">すべて</option>
+                    <option value="none" data-i18n="optOff">オフ</option>
+                  </select>
+                </label>
+                <label class="select-field">
+                  <span data-i18n="lblCorner">配置</span>
+                  <select id="cal-charm-pos" class="pastel-select">
+                    <option value="top-right" data-i18n="optTopRight">右上</option>
+                    <option value="bottom-right" data-i18n="optBottomRight">右下</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="section-reset-row">
+                <button type="button" id="btn-reset-stickers" class="btn-section-reset" data-i18n="btnResetStickers">ステッカーをリセット</button>
+              </div>
+            </div>
+          </details>
+
+          <!-- TYPOGRAPHY, SIZING & SPACING -->
+          <details class="hud-section hud-accordion" data-accordion-id="sizing" open>
+            <summary class="accordion-summary">
+              <span class="section-label" data-i18n="secSizing">フォント・サイズ・余白</span>
+            </summary>
+            <div class="accordion-body">
+              <div class="control-group">
+                <label class="select-field">
+                  <span data-i18n="lblFontPreset" data-tip-key="tipFontPreset">フォントセット</span>
+                  <select id="cal-font-preset" class="pastel-select">
+                    <option value="clean_cute" data-i18n="optFontCleanCute">きれい＆かわいい (Nunito + Mitr)</option>
+                    <option value="cozy_handwriting" data-i18n="optFontCozy">手書きほっこり (Baloo 2 + Mali)</option>
+                    <option value="soft_bubbly" data-i18n="optFontBubbly">まるっこポップ (Fredoka + Itim)</option>
+                    <option value="pastel_minimal" data-i18n="optFontMinimal">パステルシンプル (Quicksand + Krub)</option>
+                    <option value="custom" data-i18n="optFontCustom">カスタム</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="select-grid font-select-grid">
+                <label class="select-field">
+                  <span data-i18n="lblFontEn">英語フォント</span>
+                  <select id="cal-font-en" class="pastel-select">
+                    <option value="Nunito">Nunito</option>
+                    <option value="Quicksand">Quicksand</option>
+                    <option value="Fredoka">Fredoka</option>
+                    <option value="Varela Round">Varela Round</option>
+                    <option value="Baloo 2">Baloo 2</option>
+                    <option value="Custom Local" data-i18n="optFontLocal">Custom Local</option>
+                  </select>
+                </label>
+                <label class="select-field">
+                  <span data-i18n="lblFontTh">タイ語フォント</span>
+                  <select id="cal-font-th" class="pastel-select">
+                    <option value="Mitr">Mitr</option>
+                    <option value="Mali">Mali</option>
+                    <option value="Itim">Itim</option>
+                    <option value="Kodchasan">Kodchasan</option>
+                    <option value="Krub">Krub</option>
+                    <option value="Custom Local" data-i18n="optFontLocal">Custom Local</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label for="cal-line-height" data-i18n="lblLineHeight" data-tip-key="tipLineHeight">行間</label>
+                  <output id="val-line-height" for="cal-line-height">1.55</output>
+                </div>
+                <input type="range" id="cal-line-height" min="1.2" max="2.0" step="0.05" value="1.55" />
+              </div>
+
+              <div class="toggle-stack font-toggles">
+                <label class="toggle-row">
+                  <span data-i18n="lblLocalFontsOnly" data-tip-key="tipLocalFontsOnly">ローカルフォントのみ使用</span>
+                  <input type="checkbox" id="cal-local-fonts-only" />
+                </label>
+              </div>
+
+              <div class="utility-row">
+                <button type="button" id="btn-sim-en-sample" class="btn-trigger btn-sky" data-i18n="btnSimEnSample">
+                  英語サンプル
+                </button>
+                <button type="button" id="btn-sim-thai-sample" class="btn-trigger btn-butter" data-i18n="btnSimThaiSample">
+                  タイ語サンプル
+                </button>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label for="cal-slice-uniform" data-i18n="lblCornerSize" data-tip-key="tipCornerSize">角のサイズ</label>
+                  <output id="val-slice-uniform" for="cal-slice-uniform">92 px</output>
+                </div>
+                <input type="range" id="cal-slice-uniform" min="8" max="120" step="2" value="92" />
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="cal-slice-unlock" />
+                  <span data-i18n="lblUnlockSides">上下左右を個別に調整</span>
+                </label>
+              </div>
+
+              <div id="cal-slice-per-side" class="quad-grid" hidden>
+                <label class="mini-slider">
+                  <span><span data-i18n="dirTop">上</span> <output id="val-slice-top">92</output></span>
+                  <input type="range" id="cal-slice-top" min="8" max="120" step="2" value="92" />
+                </label>
+                <label class="mini-slider">
+                  <span><span data-i18n="dirRight">右</span> <output id="val-slice-right">92</output></span>
+                  <input type="range" id="cal-slice-right" min="8" max="120" step="2" value="92" />
+                </label>
+                <label class="mini-slider">
+                  <span><span data-i18n="dirBottom">下</span> <output id="val-slice-bottom">92</output></span>
+                  <input type="range" id="cal-slice-bottom" min="8" max="120" step="2" value="92" />
+                </label>
+                <label class="mini-slider">
+                  <span><span data-i18n="dirLeft">左</span> <output id="val-slice-left">92</output></span>
+                  <input type="range" id="cal-slice-left" min="8" max="120" step="2" value="92" />
+                </label>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <span data-i18n="lblTextSpace" data-tip-key="tipTextSpace">文字の余白</span>
+                </div>
+                <div class="quad-grid">
+                  <label class="mini-slider">
+                    <span><span data-i18n="dirTop">上</span> <output id="val-pad-top">24px</output></span>
+                    <input type="range" id="cal-pad-top" min="0" max="140" step="1" value="24" />
+                  </label>
+                  <label class="mini-slider">
+                    <span><span data-i18n="dirRight">右</span> <output id="val-pad-right">94px</output></span>
+                    <input type="range" id="cal-pad-right" min="0" max="160" step="1" value="94" />
+                  </label>
+                  <label class="mini-slider">
+                    <span><span data-i18n="dirBottom">下</span> <output id="val-pad-bottom">20px</output></span>
+                    <input type="range" id="cal-pad-bottom" min="0" max="140" step="1" value="20" />
+                  </label>
+                  <label class="mini-slider">
+                    <span><span data-i18n="dirLeft">左</span> <output id="val-pad-left">74px</output></span>
+                    <input type="range" id="cal-pad-left" min="0" max="160" step="1" value="74" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label for="cal-art-height" data-i18n="lblArtHeight">ふきだしの高さ</label>
+                  <output id="val-art-height" for="cal-art-height">124px</output>
+                </div>
+                <input type="range" id="cal-art-height" min="64" max="180" step="2" value="124" />
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label for="cal-font-size" data-i18n="lblTextSize">文字サイズ</label>
+                  <output id="val-font-size" for="cal-font-size">14px</output>
+                </div>
+                <input type="range" id="cal-font-size" min="11" max="32" step="1" value="14" />
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label for="cal-username-size" data-i18n="lblUsernameSize">名前サイズ</label>
+                  <output id="val-username-size" for="cal-username-size">15px</output>
+                </div>
+                <input type="range" id="cal-username-size" min="11" max="28" step="1" value="15" />
+              </div>
+
+              <div class="select-grid">
+                <label class="select-field">
+                  <span data-i18n="lblUsernameAlign" data-tip-key="tipUsernameAlign">名前の位置</span>
+                  <select id="cal-username-align" class="pastel-select">
+                    <option value="left" data-i18n="optAlignLeft">左寄せ</option>
+                    <option value="center" data-i18n="optAlignCenter">中央</option>
+                    <option value="right" data-i18n="optAlignRight">右寄せ</option>
+                  </select>
+                </label>
+                <label class="select-field">
+                  <span data-i18n="lblFontWeight" data-tip-key="tipFontWeight">文字の太さ</span>
+                  <select id="cal-font-weight" class="pastel-select">
+                    <option value="600" data-i18n="optWeightRegular">ふつう</option>
+                    <option value="700" data-i18n="optWeightBold">太め (おすすめ)</option>
+                    <option value="800" data-i18n="optWeightExtraBold">極太</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label for="cal-text-outline" data-i18n="lblTextOutline" data-tip-key="tipTextOutline">文字のふちどり</label>
+                  <output id="val-text-outline" for="cal-text-outline">0px</output>
+                </div>
+                <input type="range" id="cal-text-outline" min="0" max="4" step="0.5" value="0" />
+              </div>
+
+              <label class="color-row">
+                <span class="color-swatch-wrap">
+                  <input type="color" id="cal-text-outline-color" value="#FFFFFF" />
+                </span>
+                <span class="color-row-label" data-i18n="clrTextOutline">ふちどりの色</span>
+                <span class="color-hex" id="hex-text-outline-color">#FFFFFF</span>
+              </label>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label for="cal-bubble-opacity" data-i18n="lblOpacity">ふきだしの濃さ</label>
+                  <output id="val-bubble-opacity" for="cal-bubble-opacity">94%</output>
+                </div>
+                <input type="range" id="cal-bubble-opacity" min="0" max="1" step="0.02" value="0.94" />
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label for="cal-max-messages" data-i18n="lblMaxMessages">最大表示数</label>
+                  <output id="val-max-messages" for="cal-max-messages">7</output>
+                </div>
+                <input type="range" id="cal-max-messages" min="1" max="15" step="1" value="7" />
+              </div>
+
+              <div class="section-reset-row">
+                <button type="button" id="btn-reset-sizing" class="btn-section-reset" data-i18n="btnResetSizing">サイズ・余白をリセット</button>
+              </div>
+            </div>
+          </details>
+
+          <!-- COLORS -->
+          <details class="hud-section hud-accordion" data-accordion-id="colors" open>
+            <summary class="accordion-summary">
+              <span class="section-label" data-i18n="lblColors">文字・名前の色</span>
+            </summary>
+            <div class="accordion-body">
+              <div class="color-list">
+                <label class="color-row">
+                  <span class="color-swatch-wrap">
+                    <input type="color" id="cal-color-text" value="#3A3142" />
+                  </span>
+                  <span class="color-row-label" data-i18n="clrText">チャット本文</span>
+                  <span class="color-hex" id="hex-color-text">#3A3142</span>
+                </label>
+                <label class="color-row">
+                  <span class="color-swatch-wrap">
+                    <input type="color" id="cal-color-username" value="#5C477A" />
+                  </span>
+                  <span class="color-row-label" data-i18n="clrName">非フォロワー名</span>
+                  <span class="color-hex" id="hex-color-username">#5C477A</span>
+                </label>
+                <label class="color-row">
+                  <span class="color-swatch-wrap">
+                    <input type="color" id="cal-color-follower" value="#2B6EA6" />
+                  </span>
+                  <span class="color-row-label" data-i18n="clrFollower">フォロワー名</span>
+                  <span class="color-hex" id="hex-color-follower">#2B6EA6</span>
+                </label>
+                <label class="color-row">
+                  <span class="color-swatch-wrap">
+                    <input type="color" id="cal-color-vip" value="#B53B74" />
+                  </span>
+                  <span class="color-row-label" data-i18n="clrVip">VIP・サブスク名</span>
+                  <span class="color-hex" id="hex-color-vip">#B53B74</span>
+                </label>
+                <label class="color-row">
+                  <span class="color-swatch-wrap">
+                    <input type="color" id="cal-color-mod" value="#1F7A5C" />
+                  </span>
+                  <span class="color-row-label" data-i18n="clrMod">モデレーター名</span>
+                  <span class="color-hex" id="hex-color-mod">#1F7A5C</span>
+                </label>
+              </div>
+
+              <div class="sub-card palette-sub-card">
+                <div class="toggle-stack">
+                  <label class="toggle-row">
+                    <span data-i18n="lblPerUserColors" data-tip-key="tipPerUserColors">視聴者ごとのパステル名色</span>
+                    <input type="checkbox" id="cal-per-user-colors" checked />
+                  </label>
+                  <label class="toggle-row">
+                    <span data-i18n="lblPaletteVip" data-tip-key="tipPaletteVip">VIPにもパレットを使う</span>
+                    <input type="checkbox" id="cal-palette-vip" />
+                  </label>
+                </div>
+                <div id="username-palette-grid" class="palette-swatch-grid" aria-label="Username Color Palette"></div>
+              </div>
+
+              <div class="section-reset-row">
+                <button type="button" id="btn-reset-colors" class="btn-section-reset" data-i18n="btnResetColors">色をリセット</button>
+              </div>
+            </div>
+          </details>
+
+          <!-- TRANSITIONS & ANIMATIONS -->
+          <details class="hud-section hud-accordion" data-accordion-id="animations" open>
+            <summary class="accordion-summary">
+              <span class="section-label" data-i18n="secAnimations" data-tip-key="tipAnimations">動き・アニメーション</span>
+            </summary>
+            <div class="accordion-body">
+              <div class="toggle-stack">
+                <label class="toggle-row">
+                  <span data-i18n="lblAnimEnabled" data-tip-key="tipAnimEnabled">アニメーションを有効にする</span>
+                  <input type="checkbox" id="cal-anim-enabled" checked />
+                </label>
+                <label class="toggle-row">
+                  <span data-i18n="lblAnimTicker" data-tip-key="tipAnimTicker">入室・フォロー通知にも適用</span>
+                  <input type="checkbox" id="cal-anim-ticker" checked />
+                </label>
+              </div>
+
+              <div id="anim-controls-wrap">
+                <div class="control-group">
+                  <label class="select-field">
+                    <span data-i18n="lblAnimPreset" data-tip-key="tipAnimPreset">動きのプリセット</span>
+                    <select id="cal-anim-preset" class="pastel-select">
+                      <option value="cute_bouncy" data-i18n="optMotionCuteBouncy">ぷるんとかわいく (Cute Bouncy)</option>
+                      <option value="smooth_waterfall" data-i18n="optMotionWaterfall">なめらか滝流し (Smooth Waterfall)</option>
+                      <option value="snappy_side" data-i18n="optMotionSnappy">きびきび横スライド (Snappy Side)</option>
+                      <option value="minimal_fade" data-i18n="optMotionFade">ふんわりフェード (Minimal Fade)</option>
+                      <option value="custom" data-i18n="optFontCustom">カスタム設定</option>
+                    </select>
+                  </label>
+                </div>
+
+                <!-- APPEAR (ENTRY) -->
+                <div class="sub-card">
+                  <div class="sub-card-header">
+                    <span class="sub-card-title" data-i18n="subAnimEntry" data-tip-key="tipAnimEntry">出るとき（登場）</span>
+                  </div>
+                  <div class="select-grid">
+                    <label class="select-field">
+                      <span data-i18n="lblAnimStyle">動き</span>
+                      <select id="cal-anim-entry-preset" class="pastel-select">
+                        <option value="pop" data-i18n="optAnimPop">ポップ</option>
+                        <option value="slide-down" data-i18n="optAnimSlideDown">上からスライド</option>
+                        <option value="slide-left" data-i18n="optAnimSlideLeft">右からスライド</option>
+                        <option value="slide-right" data-i18n="optAnimSlideRight">左からスライド</option>
+                        <option value="fade" data-i18n="optAnimFade">フェード</option>
+                        <option value="flip-in" data-i18n="optAnimFlipIn">くるっと登場</option>
+                        <option value="none" data-i18n="optAnimNone">なし</option>
+                      </select>
+                    </label>
+                    <label class="select-field">
+                      <span data-i18n="lblAnimEasing">なめらかさ</span>
+                      <select id="cal-anim-entry-easing" class="pastel-select">
+                        <option value="bouncy" data-i18n="optEaseBouncy">弾む</option>
+                        <option value="smooth" data-i18n="optEaseSmooth">なめらか</option>
+                        <option value="snappy" data-i18n="optEaseSnappy">きびきび</option>
+                        <option value="gentle" data-i18n="optEaseGentle">やさしい</option>
+                        <option value="linear" data-i18n="optEaseLinear">一定</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div class="slider-row">
+                    <div class="slider-header">
+                      <label for="cal-anim-entry-duration" data-i18n="lblAnimDuration">速さ (ms)</label>
+                      <span class="slider-val" id="val-anim-entry-duration">320 ms</span>
+                    </div>
+                    <input type="range" id="cal-anim-entry-duration" min="0" max="1000" step="20" value="320" />
+                  </div>
+                  <div class="control-group">
+                    <label class="select-field">
+                      <span data-i18n="lblAnimGiftPreset" data-tip-key="tipAnimGiftPreset">ギフト専用の登場</span>
+                      <select id="cal-anim-gift-preset" class="pastel-select">
+                        <option value="inherit" data-i18n="optAnimInherit">チャットと同じ</option>
+                        <option value="pop" data-i18n="optAnimPop">ポップ</option>
+                        <option value="slide-down" data-i18n="optAnimSlideDown">上からスライド</option>
+                        <option value="slide-left" data-i18n="optAnimSlideLeft">右からスライド</option>
+                        <option value="slide-right" data-i18n="optAnimSlideRight">左からスライド</option>
+                        <option value="fade" data-i18n="optAnimFade">フェード</option>
+                        <option value="flip-in" data-i18n="optAnimFlipIn">くるっと登場</option>
+                        <option value="none" data-i18n="optAnimNone">なし</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- REPOSITION (MOVE / FLIP) -->
+                <div class="sub-card">
+                  <div class="sub-card-header">
+                    <span class="sub-card-title" data-i18n="subAnimMove" data-tip-key="tipAnimMove">位置が変わるとき</span>
+                  </div>
+                  <label class="toggle-row">
+                    <span data-i18n="lblAnimMoveEnabled">スムーズにずらす</span>
+                    <input type="checkbox" id="cal-anim-move-enabled" checked />
+                  </label>
+                  <div class="slider-row">
+                    <div class="slider-header">
+                      <label for="cal-anim-move-duration" data-i18n="lblAnimDuration">速さ (ms)</label>
+                      <span class="slider-val" id="val-anim-move-duration">280 ms</span>
+                    </div>
+                    <input type="range" id="cal-anim-move-duration" min="0" max="1000" step="20" value="280" />
+                  </div>
+                  <div class="control-group">
+                    <label class="select-field">
+                      <span data-i18n="lblAnimEasing">なめらかさ</span>
+                      <select id="cal-anim-move-easing" class="pastel-select">
+                        <option value="smooth" data-i18n="optEaseSmooth">なめらか</option>
+                        <option value="bouncy" data-i18n="optEaseBouncy">弾む</option>
+                        <option value="snappy" data-i18n="optEaseSnappy">きびきび</option>
+                        <option value="gentle" data-i18n="optEaseGentle">やさしい</option>
+                        <option value="linear" data-i18n="optEaseLinear">一定</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- DISAPPEAR (EXIT) -->
+                <div class="sub-card">
+                  <div class="sub-card-header">
+                    <span class="sub-card-title" data-i18n="subAnimExit" data-tip-key="tipAnimExit">消えるとき（退場）</span>
+                  </div>
+                  <div class="select-grid">
+                    <label class="select-field">
+                      <span data-i18n="lblAnimStyle">動き</span>
+                      <select id="cal-anim-exit-preset" class="pastel-select">
+                        <option value="shrink" data-i18n="optAnimShrink">きゅっと縮小</option>
+                        <option value="fade" data-i18n="optAnimFade">フェード</option>
+                        <option value="slide-down" data-i18n="optAnimSlideDownExit">下にスライド</option>
+                        <option value="slide-up" data-i18n="optAnimSlideUpExit">上にスライド</option>
+                        <option value="slide-left" data-i18n="optAnimSlideLeftExit">左にスライド</option>
+                        <option value="slide-right" data-i18n="optAnimSlideRightExit">右にスライド</option>
+                        <option value="none" data-i18n="optAnimNone">なし</option>
+                      </select>
+                    </label>
+                    <label class="select-field">
+                      <span data-i18n="lblAnimEasing">なめらかさ</span>
+                      <select id="cal-anim-exit-easing" class="pastel-select">
+                        <option value="gentle" data-i18n="optEaseGentle">やさしい</option>
+                        <option value="smooth" data-i18n="optEaseSmooth">なめらか</option>
+                        <option value="snappy" data-i18n="optEaseSnappy">きびきび</option>
+                        <option value="bouncy" data-i18n="optEaseBouncy">弾む</option>
+                        <option value="linear" data-i18n="optEaseLinear">一定</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div class="slider-row">
+                    <div class="slider-header">
+                      <label for="cal-anim-exit-duration" data-i18n="lblAnimDuration">速さ (ms)</label>
+                      <span class="slider-val" id="val-anim-exit-duration">220 ms</span>
+                    </div>
+                    <input type="range" id="cal-anim-exit-duration" min="0" max="1000" step="20" value="220" />
+                  </div>
+                </div>
+              </div>
+
+              <button type="button" id="btn-preview-transition" class="btn-trigger btn-lavender btn-full-width" data-i18n="btnPreviewTransition">
+                動きをプレビュー (2.2秒)
+              </button>
+
+              <div class="section-reset-row">
+                <button type="button" id="btn-reset-animations" class="btn-section-reset" data-i18n="btnResetAnimations">動きをリセット</button>
+              </div>
+            </div>
+          </details>
+      </div>
+
+      <!-- UNSAVED CHANGES REMINDER -->
+      <div id="unsaved-banner" class="unsaved-banner" hidden>
+        <span class="unsaved-dot" aria-hidden="true"></span>
+        <span data-i18n="unsavedHint">未保存の変更があります —「保存して実行」を押してください</span>
+      </div>
+
+      <!-- PRESET MANAGER BAR -->
+      <div class="preset-bar">
+        <div class="preset-bar-row">
+          <select id="preset-select" class="pastel-select preset-select" aria-label="Configuration Preset"></select>
+          <button type="button" id="btn-preset-new" class="btn-preset" data-i18n="btnPresetNew">新規</button>
+          <button type="button" id="btn-preset-rename" class="btn-preset" data-i18n="btnPresetRename">名称</button>
+          <button type="button" id="btn-preset-delete" class="btn-preset btn-preset-danger" data-i18n="btnPresetDelete">削除</button>
+        </div>
+        <div id="preset-editor" class="preset-editor" hidden>
+          <input type="text" id="preset-name-input" class="text-input preset-name-input" maxlength="48" autocomplete="off" />
+          <button type="button" id="btn-preset-confirm" class="btn-preset btn-preset-ok" data-i18n="btnPresetOk">決定</button>
+          <button type="button" id="btn-preset-cancel" class="btn-preset" data-i18n="btnCancel">戻す</button>
+        </div>
+      </div>
+
+      <div class="hud-footer">
+        <button type="button" id="btn-save-config" class="btn-primary" data-i18n="btnSave">保存して実行</button>
+        <button type="button" id="btn-restore-backup" class="btn-soft btn-compact" data-i18n="btnRestoreBackup" data-tip-key="tipRestoreBackup">復元</button>
+        <button type="button" id="btn-reset-config" class="btn-soft btn-compact" data-i18n="btnReset">リセット</button>
+      </div>
+    </aside>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>イラスト作成リスト — TikTok Live チャット</title>
+  <style>
+    :root {
+      --bg: #f8f3ef;
+      --card: #fffdfb;
+      --soft: #f5eff8;
+      --border: #e5daec;
+      --ink: #3a3142;
+      --muted: #766a82;
+
+      --lavender: #eee6fb;
+      --lavender-line: #d4c3ee;
+      --sky: #e3f2fd;
+      --sky-line: #a9d2f5;
+      --butter: #fff3cc;
+      --butter-line: #efc971;
+      --blush: #fde3ee;
+      --blush-line: #f0accb;
+      --mint: #e1f6ec;
+      --mint-line: #9fdac0;
+      --peach: #fee9df;
+      --peach-line: #f2b49b;
+      --accent: #8c6eb8;
+      --accent-hover: #7a5ca6;
+
+      --font-display: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Quicksand', 'Nunito', 'Yu Gothic UI', 'Meiryo', ui-rounded, sans-serif;
+      --font-body: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Nunito', 'Yu Gothic UI', 'Meiryo', ui-rounded, sans-serif;
+      --font-mono: 'Cascadia Code', 'Consolas', ui-monospace, monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 26px 20px 52px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      font-weight: 700;
+      background-color: var(--mint);
+      border: 2px solid var(--mint-line);
+      color: var(--ink);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 14px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      border: 2px solid var(--border);
+      background-color: var(--card);
+      color: var(--ink);
+      white-space: nowrap;
+      transition: background-color 130ms ease, border-color 130ms ease;
+    }
+
+    .btn:hover {
+      background-color: var(--lavender);
+      border-color: var(--lavender-line);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      border-color: #72539e;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+      border-color: #63468d;
+    }
+
+    /* Clean Single-Layer Section Cards */
+    .panel {
+      background-color: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 4px 0 var(--border);
+      padding: 20px;
+    }
+
+    .section-title {
+      margin: 0 0 14px;
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    /* Flat Pastel Checkerboard */
+    .checker {
+      background-color: #f4eef8;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Crect width='11' height='11' fill='%23eae1f2'/%3E%3Crect x='11' y='11' width='11' height='11' fill='%23eae1f2'/%3E%3C/svg%3E");
+      background-size: 22px 22px;
+      border-radius: 18px;
+      border: 2px solid var(--border);
+    }
+
+    .map-box {
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .map-box svg {
+      width: 100%;
+      max-width: 720px;
+      height: auto;
+      display: block;
+    }
+
+    /* Ordered Checklist Grid */
+    .order-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .step-card {
+      background-color: var(--soft);
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-num {
+      width: 30px;
+      height: 30px;
+      flex: 0 0 30px;
+      border-radius: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+      border: 2px solid var(--border);
+    }
+
+    .n-1 { background-color: var(--sky); border-color: var(--sky-line); }
+    .n-2 { background-color: var(--blush); border-color: var(--blush-line); }
+    .n-3 { background-color: var(--butter); border-color: var(--butter-line); }
+    .n-4 { background-color: var(--mint); border-color: var(--mint-line); }
+    .n-5 { background-color: var(--peach); border-color: var(--peach-line); }
+    .n-6 { background-color: var(--lavender); border-color: var(--lavender-line); }
+
+    .step-name {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 15.5px;
+      font-weight: 800;
+    }
+
+    .step-badge {
+      margin-left: auto;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background-color: var(--card);
+      border: 1.5px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .step-badge.first {
+      background-color: var(--sky);
+      border-color: var(--sky-line);
+      color: #245d8f;
+    }
+
+    .preview-box {
+      height: 112px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .preview-box svg {
+      max-width: 100%;
+      max-height: 90px;
+      width: auto;
+      height: auto;
+      display: block;
+    }
+
+    /* Simple Key-Value Spec Rows */
+    .spec-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .spec-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background-color: var(--card);
+      border: 1.5px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .spec-key {
+      font-weight: 700;
+      color: var(--muted);
+      flex: 0 0 auto;
+    }
+
+    .spec-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      text-align: right;
+    }
+
+    .file-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 4px 8px;
+    }
+
+    .file-list span {
+      white-space: nowrap;
+    }
+
+    .step-why {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Actual 18x18 preview pill inside Role Badges card */
+    .badge-demo {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      width: 100%;
+      gap: 10px;
+    }
+
+    .tiny-check {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background-color: var(--card);
+      border: 2px dashed var(--border);
+    }
+
+    .tiny-icons {
+      display: flex;
+      gap: 4px;
+    }
+
+    .tiny-18 {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .t-mod { background-color: #8ad9b9; color: #164f3b; }
+    .t-sub { background-color: #f4a4c8; color: #6b1d42; }
+    .t-gif { background-color: #f8cf7a; color: #633d08; }
+
+    .tiny-cap {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .font-demo {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .font-demo-name {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 800;
+      color: #5c477a;
+    }
+
+    .font-demo-msg {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    @media (max-width: 720px) {
+      .order-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .actions { display: none !important; }
+      .page { padding: 10px; max-width: 100%; }
+      .panel, .step-card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- SIMPLE HEADER -->
+    <header class="topbar">
+      <div class="title-row">
+        <h1 data-i18n="title">イラスト作成リスト</h1>
+        <span class="tag-pill" data-i18n="pngRule">画像はすべて背景透過PNGで保存</span>
+      </div>
+      <div class="actions">
+        <button type="button" id="btn-lang" class="btn" title="Switch language / 言語切替">EN</button>
+        <a href="./index.html" class="btn" data-i18n="backBtn">← プレビュー</a>
+        <button type="button" class="btn btn-primary" onclick="window.print()" data-i18n="pdfBtn">PDF保存</button>
+      </div>
+    </header>
+
+    <!-- 1. SIMPLE VISUAL MAP -->
+    <section class="panel">
+      <h2 class="section-title" data-i18n="secMap">パーツの配置イメージ</h2>
+      <div class="map-box checker">
+        <svg viewBox="0 0 700 350" role="img" aria-label="Chat bubble showing numbered pieces 1 through 6">
+          <!-- Main Bubble -->
+          <rect x="96" y="122" width="448" height="140" rx="26" fill="#e4d6ec"/>
+          <rect x="96" y="117" width="448" height="140" rx="26" fill="#fff4d4" stroke="#f2ae98" stroke-width="3.5"/>
+
+          <!-- Message Text -->
+          <text id="svg-msg-1" x="132" y="182" fill="#3a3142" font-family="Yu Gothic UI, Meiryo, Segoe UI, sans-serif" font-size="16" font-weight="700">配信めちゃくちゃ可愛い！🌸</text>
+          <text id="svg-msg-2" x="132" y="210" fill="#5e526b" font-family="Yu Gothic UI, Meiryo, Segoe UI, sans-serif" font-size="14.5" font-weight="600">コメントがこのふきだしの中に表示されます✨</text>
+
+          <!-- Name Tag (Top-Left) -->
+          <rect x="122" y="95" width="232" height="40" rx="20" fill="#e5d4df"/>
+          <rect x="122" y="92" width="232" height="40" rx="20" fill="#fde3ee" stroke="#f0accb" stroke-width="2.5"/>
+
+          <!-- 3 Role Badges -->
+          <rect x="136" y="102" width="21" height="21" rx="6" fill="#8ad9b9"/>
+          <text x="146.5" y="117" fill="#164f3b" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="800" text-anchor="middle">M</text>
+
+          <rect x="161" y="102" width="21" height="21" rx="6" fill="#f8cf7a"/>
+          <text x="171.5" y="117" fill="#633d08" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="800" text-anchor="middle">♛</text>
+
+          <rect x="186" y="102" width="21" height="21" rx="6" fill="#f4a4c8"/>
+          <text x="196.5" y="117" fill="#6b1d42" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="800" text-anchor="middle">★</text>
+
+          <text id="svg-user" x="218" y="118" fill="#5c477a" font-family="Yu Gothic UI, Meiryo, Segoe UI, sans-serif" font-size="15" font-weight="800">もちうさぎ</text>
+
+          <!-- Corner Sticker (Top-Right) -->
+          <circle cx="540" cy="122" r="28" fill="#fbd88b" stroke="#fffdfb" stroke-width="3.5"/>
+          <path d="M540 105 L545 117 L557 122 L545 127 L540 139 L535 127 L523 122 L535 117 Z" fill="#6e4f96"/>
+
+          <!-- CALLOUT 4: Role Badges -->
+          <polyline points="171,102 171,48 158,48" fill="none" stroke="#5fb892" stroke-width="2"/>
+          <circle cx="171" cy="102" r="4" fill="#5fb892"/>
+          <rect x="14" y="24" width="184" height="44" rx="14" fill="#e1f6ec" stroke="#9fdac0" stroke-width="2"/>
+          <text id="svg-c4" x="106" y="43" fill="#3a3142" font-family="Yu Gothic UI, Meiryo, Segoe UI, sans-serif" font-size="12" font-weight="800" text-anchor="middle">4. バッジアイコン (3種)</text>
+          <text x="106" y="59" fill="#1f7a5c" font-family="Consolas, monospace" font-size="11" font-weight="700" text-anchor="middle">128 × 128 px</text>
+
+          <!-- CALLOUT 2: Name Tag -->
+          <polyline points="274,92 296,48 316,48" fill="none" stroke="#e48bb3" stroke-width="2"/>
+          <circle cx="274" cy="92" r="4" fill="#e48bb3"/>
+          <rect x="316" y="24" width="160" height="44" rx="14" fill="#fde3ee" stroke="#f0accb" stroke-width="2"/>
+          <text id="svg-c2" x="396" y="43" fill="#3a3142" font-family="Yu Gothic UI, Meiryo, Segoe UI, sans-serif" font-size="12" font-weight="800" text-anchor="middle">2. 名前タグ</text>
+          <text x="396" y="59" fill="#a83b6e" font-family="Consolas, monospace" font-size="11" font-weight="700" text-anchor="middle">360 × 90 px</text>
+
+          <!-- CALLOUT 5: Corner Sticker -->
+          <polyline points="568,122 612,122 612,158" fill="none" stroke="#e5a27a" stroke-width="2"/>
+          <circle cx="568" cy="122" r="4" fill="#e5a27a"/>
+          <rect x="530" y="158" width="158" height="44" rx="14" fill="#fee9df" stroke="#f2b49b" stroke-width="2"/>
+          <text id="svg-c5" x="609" y="177" fill="#3a3142" font-family="Yu Gothic UI, Meiryo, Segoe UI, sans-serif" font-size="12" font-weight="800" text-anchor="middle">5. 角のステッカー</text>
+          <text x="609" y="193" fill="#a85732" font-family="Consolas, monospace" font-size="11" font-weight="700" text-anchor="middle">200 × 200 px</text>
+
+          <!-- CALLOUT 1 & 3: Chat Bubbles -->
+          <polyline points="154,257 154,304 176,304" fill="none" stroke="#7ea8d8" stroke-width="2"/>
+          <circle cx="154" cy="257" r="4" fill="#7ea8d8"/>
+          <rect x="176" y="282" width="268" height="46" rx="14" fill="#e3f2fd" stroke="#a9d2f5" stroke-width="2"/>
+          <text id="svg-c13" x="310" y="302" fill="#3a3142" font-family="Yu Gothic UI, Meiryo, Segoe UI, sans-serif" font-size="11.5" font-weight="800" text-anchor="middle">1. 通常枠 / 3. ランク・ギフト枠 (5種)</text>
+          <text x="310" y="318" fill="#2d6ea3" font-family="Consolas, monospace" font-size="11" font-weight="700" text-anchor="middle">800 × 240 px</text>
+
+          <!-- CALLOUT 6: Optional Font -->
+          <polyline points="424,218 470,304 486,304" fill="none" stroke="#a68bd1" stroke-width="2"/>
+          <circle cx="424" cy="218" r="4" fill="#a68bd1"/>
+          <rect x="486" y="282" width="184" height="46" rx="14" fill="#eee6fb" stroke="#d4c3ee" stroke-width="2"/>
+          <text id="svg-c6" x="578" y="302" fill="#3a3142" font-family="Yu Gothic UI, Meiryo, Segoe UI, sans-serif" font-size="12" font-weight="800" text-anchor="middle">6. フォント</text>
+          <text id="svg-c6-sub" x="578" y="318" fill="#6b4e99" font-family="Consolas, monospace" font-size="11" font-weight="700" text-anchor="middle">任意 (.ttf / .otf)</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 2. DRAW IN THIS ORDER -->
+    <section class="panel">
+      <h2 class="section-title" data-i18n="secOrder">おすすめの描く順番（テストしやすい順）</h2>
+
+      <div class="order-grid">
+        <!-- STEP 1 -->
+        <article class="step-card">
+          <div class="step-top">
+            <span class="step-num n-1">1</span>
+            <h3 class="step-name" data-i18n="s1Name">通常チャット枠（非フォロワー）</h3>
+            <span class="step-badge first" data-i18n="s1Tag">1番目に描く</span>
+          </div>
+          <div class="preview-box checker">
+            <svg viewBox="0 0 260 80" aria-label="Non-Follower Chat Bubble">
+              <rect x="10" y="8" width="240" height="64" rx="18" fill="#fff9f4" stroke="#d4c3ee" stroke-width="3"/>
+              <text id="svg-p1" x="130" y="45" fill="#3a3142" font-family="Yu Gothic UI, Meiryo, Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">非フォロワー枠</text>
+            </svg>
+          </div>
+          <div class="spec-rows">
+            <div class="spec-row">
+              <span class="spec-key" data-i18n="kSize">キャンバスサイズ</span>
+              <span class="spec-val">800 × 240 px</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key" data-i18n="kSave">ファイル名</span>
+              <span class="spec-val">bubble-default.png</span>
+            </div>
+          </div>
+          <p class="step-why" data-i18n="s1Why">最初にこれがあると、実際のコメント表示や文字の見やすさをすぐ確認できます。</p>
+        </article>
+
+        <!-- STEP 2 -->
+        <article class="step-card">
+          <div class="step-top">
+            <span class="step-num n-2">2</span>
+            <h3 class="step-name" data-i18n="s2Name">名前タグ</h3>
+            <span class="step-badge" data-i18n="s2Tag">2番目</span>
+          </div>
+          <div class="preview-box checker">
+            <svg viewBox="0 0 260 80" aria-label="Name Tag">
+              <rect x="26" y="14" width="208" height="52" rx="26" fill="#fde3ee" stroke="#f0accb" stroke-width="3"/>
+              <text id="svg-p2" x="130" y="45" fill="#5c477a" font-family="Yu Gothic UI, Meiryo, Segoe UI, sans-serif" font-size="13" font-weight="800" text-anchor="middle">ユーザー名タグ</text>
+            </svg>
+          </div>
+          <div class="spec-rows">
+            <div class="spec-row">
+              <span class="spec-key" data-i18n="kSize">キャンバスサイズ</span>
+              <span class="spec-val">360 × 90 px</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key" data-i18n="kSave">ファイル名</span>
+              <span class="spec-val">nameplate.png</span>
+            </div>
+          </div>
+          <p class="step-why" data-i18n="s2Why">次に名前タグを合わせると、ふきだし左上とのバランスをすぐテストできます。</p>
+        </article>
+
+        <!-- STEP 3 -->
+        <article class="step-card">
+          <div class="step-top">
+            <span class="step-num n-3">3</span>
+            <h3 class="step-name" data-i18n="s3Name">ランク別・ギフト枠 (4種)</h3>
+            <span class="step-badge" data-i18n="s3Tag">3番目</span>
+          </div>
+          <div class="preview-box checker">
+            <svg viewBox="0 0 260 80" aria-label="Follower, VIP, Mod, and Gift Frames">
+              <rect x="6" y="8" width="118" height="28" rx="14" fill="#e6f4ff" stroke="#9ecdf6" stroke-width="2.2"/>
+              <text x="65" y="26" fill="#2b6ea6" font-family="Yu Gothic UI, Segoe UI, sans-serif" font-size="10.5" font-weight="800" text-anchor="middle">follower</text>
+              <rect x="136" y="8" width="118" height="28" rx="14" fill="#fff4d4" stroke="#f2ae98" stroke-width="2.2"/>
+              <text x="195" y="26" fill="#a86214" font-family="Yu Gothic UI, Segoe UI, sans-serif" font-size="10.5" font-weight="800" text-anchor="middle">vip</text>
+              <rect x="6" y="44" width="118" height="28" rx="14" fill="#e3f7ee" stroke="#97d9bc" stroke-width="2.2"/>
+              <text x="65" y="62" fill="#1f7a5c" font-family="Yu Gothic UI, Segoe UI, sans-serif" font-size="10.5" font-weight="800" text-anchor="middle">mod</text>
+              <rect x="136" y="44" width="118" height="28" rx="14" fill="#fde3ee" stroke="#f0a8c7" stroke-width="2.2"/>
+              <text x="195" y="62" fill="#b53b74" font-family="Yu Gothic UI, Segoe UI, sans-serif" font-size="10.5" font-weight="800" text-anchor="middle">gift</text>
+            </svg>
+          </div>
+          <div class="spec-rows">
+            <div class="spec-row">
+              <span class="spec-key" data-i18n="kSize">キャンバスサイズ</span>
+              <span class="spec-val" data-i18n="s3Size">各 800 × 240 px</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key" data-i18n="kSave">ファイル名</span>
+              <span class="spec-val file-list"><span>bubble-follower.png</span><span>bubble-vip.png</span><span>bubble-mod.png</span><span>bubble-gift.png</span></span>
+            </div>
+          </div>
+          <p class="step-why" data-i18n="s3Why">1と同じサイズで、フォロワー・VIP・モデレーター・ギフト用の色違い枠を作ります。</p>
+        </article>
+
+        <!-- STEP 4 -->
+        <article class="step-card">
+          <div class="step-top">
+            <span class="step-num n-4">4</span>
+            <h3 class="step-name" data-i18n="s4Name">バッジアイコン (3種)</h3>
+            <span class="step-badge" data-i18n="s4Tag">4番目</span>
+          </div>
+          <div class="preview-box checker">
+            <div class="badge-demo">
+              <svg width="150" height="58" viewBox="0 0 150 58" aria-label="Mod, Sub, and Top Gifter icons">
+                <rect x="4" y="7" width="42" height="42" rx="12" fill="#8ad9b9"/>
+                <text x="25" y="34" fill="#164f3b" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800" text-anchor="middle">M</text>
+                <rect x="54" y="7" width="42" height="42" rx="12" fill="#f4a4c8"/>
+                <text x="75" y="34" fill="#6b1d42" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800" text-anchor="middle">★</text>
+                <rect x="104" y="7" width="42" height="42" rx="12" fill="#f8cf7a"/>
+                <text x="125" y="34" fill="#633d08" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800" text-anchor="middle">♛</text>
+              </svg>
+              <div class="tiny-check">
+                <div class="tiny-icons">
+                  <span class="tiny-18 t-mod">M</span>
+                  <span class="tiny-18 t-sub">★</span>
+                  <span class="tiny-18 t-gif">♛</span>
+                </div>
+                <span class="tiny-cap" data-i18n="tinyCap">表示サイズ 18×18</span>
+              </div>
+            </div>
+          </div>
+          <div class="spec-rows">
+            <div class="spec-row">
+              <span class="spec-key" data-i18n="kSize">キャンバスサイズ</span>
+              <span class="spec-val" data-i18n="s4Size">各 128 × 128 px</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key" data-i18n="kSave">ファイル名</span>
+              <span class="spec-val file-list"><span>badge-mod.png</span><span>badge-sub.png</span><span>badge-gifter.png</span></span>
+            </div>
+          </div>
+          <p class="step-why" data-i18n="s4Why">モデ・サブスク・トップギフター用。小さく表示されるのでシンプルな形が見やすいです。</p>
+        </article>
+
+        <!-- STEP 5 -->
+        <article class="step-card">
+          <div class="step-top">
+            <span class="step-num n-5">5</span>
+            <h3 class="step-name" data-i18n="s5Name">角のステッカー</h3>
+            <span class="step-badge" data-i18n="s5Tag">5番目</span>
+          </div>
+          <div class="preview-box checker">
+            <svg viewBox="0 0 120 84" aria-label="Corner Sticker">
+              <circle cx="60" cy="42" r="30" fill="#fbd88b" stroke="#fffdfb" stroke-width="3.5"/>
+              <path d="M60 24 L65 37 L78 42 L65 47 L60 60 L55 47 L42 42 L55 37 Z" fill="#6e4f96"/>
+            </svg>
+          </div>
+          <div class="spec-rows">
+            <div class="spec-row">
+              <span class="spec-key" data-i18n="kSize">キャンバスサイズ</span>
+              <span class="spec-val">200 × 200 px</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key" data-i18n="kSave">ファイル名</span>
+              <span class="spec-val">charm-1.png</span>
+            </div>
+          </div>
+          <p class="step-why" data-i18n="s5Why">メインの枠が整ったあとの仕上げ飾り。ふきだしの角に重なります。</p>
+        </article>
+
+        <!-- STEP 6 -->
+        <article class="step-card">
+          <div class="step-top">
+            <span class="step-num n-6">6</span>
+            <h3 class="step-name" data-i18n="s6Name">カスタムフォント</h3>
+            <span class="step-badge" data-i18n="s6Tag">任意</span>
+          </div>
+          <div class="preview-box checker">
+            <div class="font-demo">
+              <span class="font-demo-name" data-i18n="fontDemoName">もちうさぎ</span>
+              <span class="font-demo-msg" data-i18n="fontDemoMsg">こんにちは！🌸✨</span>
+            </div>
+          </div>
+          <div class="spec-rows">
+            <div class="spec-row">
+              <span class="spec-key" data-i18n="kFolder">保存フォルダ</span>
+              <span class="spec-val">assets/fonts/</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key" data-i18n="kFormat">対応形式</span>
+              <span class="spec-val">.ttf / .otf / .woff2</span>
+            </div>
+          </div>
+          <p class="step-why" data-i18n="s6Why">あとからいつでも追加できます。丸文字など好みのフォントが使えます。</p>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var COPY = {
+        ja: {
+          docTitle: 'イラスト作成リスト — TikTok Live チャット',
+          langBtn: 'EN',
+          title: 'イラスト作成リスト',
+          pngRule: '画像はすべて背景透過PNGで保存',
+          backBtn: '← プレビュー',
+          pdfBtn: 'PDF保存',
+          secMap: 'パーツの配置イメージ',
+          secOrder: 'おすすめの描く順番（テストしやすい順）',
+          kSize: 'キャンバスサイズ',
+          kSave: 'ファイル名',
+          kFolder: '保存フォルダ',
+          kFormat: '対応形式',
+          s1Name: '通常チャット枠（非フォロワー）',
+          s1Tag: '1番目に描く',
+          s1Why: '最初にこれがあると、非フォロワーのコメント表示や文字の見やすさをすぐ確認できます。',
+          s2Name: '名前タグ',
+          s2Tag: '2番目',
+          s2Why: '次に名前タグを合わせると、ふきだし左上とのバランスをすぐテストできます。',
+          s3Name: 'ランク別・ギフト枠 (4種)',
+          s3Tag: '3番目',
+          s3Size: '各 800 × 240 px',
+          s3Why: '1と同じサイズで、フォロワー・VIP・モデレーター・ギフト用の色違い枠を作ります。',
+          s4Name: 'バッジアイコン (3種)',
+          s4Tag: '4番目',
+          s4Size: '各 128 × 128 px',
+          s4Why: 'モデ・サブスク・トップギフター用。小さく表示されるのでシンプルな形が見やすいです。',
+          tinyCap: '表示サイズ 18×18',
+          s5Name: '角のステッカー',
+          s5Tag: '5番目',
+          s5Why: 'メインの枠が整ったあとの仕上げ飾り。ふきだしの角に重なります。',
+          s6Name: 'カスタムフォント',
+          s6Tag: '任意',
+          s6Why: 'あとからいつでも追加できます。丸文字など好みのフォントが使えます。',
+          fontDemoName: 'もちうさぎ',
+          fontDemoMsg: 'こんにちは！🌸✨',
+          svg: {
+            'svg-msg-1': '配信めちゃくちゃ可愛い！🌸',
+            'svg-msg-2': 'コメントがこのふきだしの中に表示されます✨',
+            'svg-user': 'もちうさぎ',
+            'svg-c4': '4. バッジアイコン (3種)',
+            'svg-c2': '2. 名前タグ',
+            'svg-c5': '5. 角のステッカー',
+            'svg-c13': '1. 通常枠 / 3. ランク・ギフト枠 (5種)',
+            'svg-c6': '6. フォント',
+            'svg-c6-sub': '任意 (.ttf / .otf)',
+            'svg-p1': '非フォロワー枠',
+            'svg-p2': 'ユーザー名タグ',
+          },
+        },
+        en: {
+          docTitle: 'Art Checklist — TikTok Live Chat',
+          langBtn: '日本語',
+          title: 'Art Checklist',
+          pngRule: 'Save all images as Transparent PNG',
+          backBtn: '← Preview',
+          pdfBtn: 'Save PDF',
+          secMap: 'What Each Piece Is',
+          secOrder: 'Draw in This Order (Fastest for Live Testing)',
+          kSize: 'Canvas Size',
+          kSave: 'Save As',
+          kFolder: 'Folder',
+          kFormat: 'Format',
+          s1Name: 'Non-Follower Bubble',
+          s1Tag: 'Draw First',
+          s1Why: 'Draw this first so we can test regular non-follower chat and text readability right away.',
+          s2Name: 'Name Tag',
+          s2Tag: 'Draw 2nd',
+          s2Why: 'Draw second so we can align how usernames sit on the top-left of the bubble.',
+          s3Name: 'Tier & Gift Bubbles (×4)',
+          s3Tag: 'Draw 3rd',
+          s3Size: '800 × 240 px each',
+          s3Why: 'Same shape as Step 1 — color variations for Followers, VIP/Subs, Mods, and Gifts.',
+          s4Name: 'Role Badges (3 Icons)',
+          s4Tag: 'Draw 4th',
+          s4Size: '128 × 128 px each',
+          s4Why: 'Draw fourth to check icon clarity next to usernames (keep shapes bold and simple).',
+          tinyCap: '18×18 on stream',
+          s5Name: 'Corner Sticker',
+          s5Tag: 'Draw 5th',
+          s5Why: 'Finishing decoration pinned on the bubble corner once the main frames look great.',
+          s6Name: 'Custom Fonts',
+          s6Tag: 'Optional',
+          s6Why: 'Optional — pick any rounded font for usernames and chat text anytime.',
+          fontDemoName: 'ViewerName',
+          fontDemoMsg: 'Hello chat! 🌸✨',
+          svg: {
+            'svg-msg-1': 'Love the cozy pastel stream! 🌸',
+            'svg-msg-2': 'Everything fits cleanly inside this bubble ✨',
+            'svg-user': 'ViewerName',
+            'svg-c4': '4. Role Badges (×3)',
+            'svg-c2': '2. Name Tag',
+            'svg-c5': '5. Corner Sticker',
+            'svg-c13': '1. Default & 3. Tier / Gift Bubbles (×5)',
+            'svg-c6': '6. Custom Fonts',
+            'svg-c6-sub': 'Optional (.ttf / .otf)',
+            'svg-p1': 'Non-Follower Frame',
+            'svg-p2': 'Username Tab',
+          },
+        },
+      };
+
+      function getInitialLang() {
+        try {
+          var p = new URLSearchParams(window.location.search).get('lang');
+          if (p === 'ja' || p === 'en') return p;
+          var saved = window.localStorage.getItem('widget_lang');
+          if (saved === 'ja' || saved === 'en') return saved;
+        } catch (_) {}
+        return 'ja';
+      }
+
+      var lang = getInitialLang();
+
+      function renderLang() {
+        var d = COPY[lang] || COPY.ja;
+        document.documentElement.lang = lang;
+        document.title = d.docTitle;
+
+        document.querySelectorAll('[data-i18n]').forEach(function (el) {
+          var key = el.getAttribute('data-i18n');
+          if (d[key] !== undefined) el.textContent = d[key];
+        });
+
+        Object.keys(d.svg).forEach(function (id) {
+          var node = document.getElementById(id);
+          if (node) node.textContent = d.svg[id];
+        });
+
+        var btn = document.getElementById('btn-lang');
+        if (btn) btn.textContent = d.langBtn;
+      }
+
+      var btn = document.getElementById('btn-lang');
+      if (btn) {
+        btn.addEventListener('click', function () {
+          lang = lang === 'ja' ? 'en' : 'ja';
+          try {
+            window.localStorage.setItem('widget_lang', lang);
+          } catch (_) {}
+          renderLang();
+        });
+      }
+
+      renderLang();
+    })();
+  </script>
+</body>
+</html>
