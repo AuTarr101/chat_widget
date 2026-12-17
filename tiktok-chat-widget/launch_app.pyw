@@ -66,7 +66,6 @@ def main() -> int:
         str(BASE_DIR / "run.py"),
         "--overlay",
         "--settings-window",
-        "--capture-window",
         *sys.argv[1:],
     ]
 

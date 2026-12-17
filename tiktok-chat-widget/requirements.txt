@@ -1,4 +1,4 @@
-TikTokLive==7.0.0
-websockets==17.0.1
-aiohttp==3.14.5
-PySide6==6.12.1
+TikTokLive>=6.6.0
+websockets>=14.0
+aiohttp>=3.10.0
+PySide6>=6.7.0

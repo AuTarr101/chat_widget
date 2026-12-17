@@ -1,5 +1,6 @@
-# Binaries & local executables
+# Binaries & local executables (generated on each PC by 0_Setup_First_Time.bat)
 *.exe
+*.lnk
 tiktok-chat-widget/bin/
 
 # Python environments & caches
